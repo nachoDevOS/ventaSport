@@ -26,7 +26,7 @@ class SoftDeleteRuleTest extends TestCase
         'model_has_roles', 'model_has_permissions', 'role_has_permissions',
     ];
 
-    private const AUDIT_COLUMNS = ['registerUser_id', 'registerRole', 'deleteUser_id', 'deleteRole', 'deleted_at'];
+    private const AUDIT_COLUMNS = ['registerUser_id', 'registerRole', 'deleteUser_id', 'deleteRole', 'deleteReason', 'deleted_at'];
 
     public function test_every_table_has_the_audit_columns()
     {
@@ -54,7 +54,7 @@ class SoftDeleteRuleTest extends TestCase
         $admin = User::factory()->withRole('Administrador')->create();
         $this->actingAs($admin);
 
-        $role = Role::create(['name' => 'Cajero', 'guard_name' => 'web']);
+        $role = Role::create(['name' => 'Vendedor de feria', 'guard_name' => 'web']);
 
         $this->assertSame($admin->id, $role->fresh()->registerUser_id);
         $this->assertSame('Administrador', $role->fresh()->registerRole);

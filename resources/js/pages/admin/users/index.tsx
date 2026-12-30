@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/hooks/use-can';
 import AdminLayout from '@/layouts/admin/admin-layout';
 import { type BreadcrumbItem, type Paginated, type User } from '@/types';
+import { type Option } from '@/types/admin/store';
 import { type UserFilters } from '@/types/admin/users';
 import { Head, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -30,11 +31,13 @@ interface Props {
     filters: UserFilters;
     /** Nombres de todos los roles (para el filtro) */
     roles: string[];
+    /** Sucursales activas (para asignar dónde trabaja) */
+    branches: Option[];
     /** Roles que el usuario logueado puede asignar en el formulario */
     assignableRoles: string[];
 }
 
-export default function UsersIndex({ users, filters, roles, assignableRoles }: Props) {
+export default function UsersIndex({ users, filters, roles, assignableRoles, branches }: Props) {
     // Permisos del usuario logueado: deciden qué botones se muestran
     const can = useCan();
     // Estado local de la pantalla (lo que el usuario está haciendo ahora mismo)
@@ -101,7 +104,7 @@ export default function UsersIndex({ users, filters, roles, assignableRoles }: P
             </div>
 
             {/* Ventanas modales (se muestran solo cuando hacen falta) */}
-            <UserFormDialog open={formOpen} onClose={() => setFormOpen(false)} user={editing} roles={assignableRoles} />
+            <UserFormDialog open={formOpen} onClose={() => setFormOpen(false)} user={editing} roles={assignableRoles} branches={branches} />
             <DeleteUserDialog user={deleting} onClose={() => setDeleting(null)} />
         </AdminLayout>
     );

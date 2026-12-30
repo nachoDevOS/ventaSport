@@ -44,11 +44,7 @@ class CashRegisterController extends ResourceController
         $sessions = fn () => $cashRegister->sessions()->with('user:id,name');
 
         $current = $sessions()->where('status', CashSession::OPEN)->latest('opened_at')->first();
-        $summary = $current ? $cash->summary($current) : null;
-        // Cierre ciego: su propio cajero no ve cuánto debería dar
-        if ($summary && $current->user_id === $request->user()->id && ! config('farmacia.show_expected_cash')) {
-            $summary['expected'] = null;
-        }
+        $summary = $current ? $cash->summaryFor($current, $request->user()) : null;
 
         return Inertia::render('admin/cash/register', [
             'register' => $cashRegister->load('branch:id,name')->only(['id', 'name', 'is_active', 'branch']),
@@ -71,7 +67,7 @@ class CashRegisterController extends ResourceController
                 ->paginate($this->perPage($request))
                 ->withQueryString(),
             'filters' => $filters,
-            'paymentMethods' => config('farmacia.payment_methods'),
+            'paymentMethods' => config('tienda.payment_methods'),
         ]);
     }
 
@@ -147,7 +143,7 @@ class CashRegisterController extends ResourceController
         return [
             [
                 'name' => 'branch_id', 'label' => 'Sucursal', 'type' => 'select',
-                'options' => Branch::orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['value' => $b->id, 'label' => $b->name])->all(),
+                'options' => Branch::whereIn('id', auth()->user()->allowedBranchIds())->orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['value' => $b->id, 'label' => $b->name])->all(),
             ],
             ['name' => 'name', 'label' => 'Nombre', 'type' => 'text', 'placeholder' => 'Caja 1'],
             ['name' => 'is_active', 'label' => 'Activa', 'type' => 'checkbox', 'default' => true],
@@ -166,7 +162,7 @@ class CashRegisterController extends ResourceController
     protected function rules(?Model $model): array
     {
         return [
-            'branch_id' => ['required', Rule::exists('branches', 'id')->whereNull('deleted_at')],
+            'branch_id' => ['required', Rule::in(auth()->user()->allowedBranchIds())],
             'name' => ['required', 'string', 'max:60'],
             'is_active' => ['boolean'],
         ];

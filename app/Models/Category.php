@@ -3,15 +3,16 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Categoría de productos (ej: Analgésicos, Antibióticos).
+ * Categoría de productos (ej: Camisetas, Balones).
  */
 class Category extends Model
 {
-    use Auditable;
+    use Auditable, HasFactory;
 
     protected $fillable = ['name'];
 

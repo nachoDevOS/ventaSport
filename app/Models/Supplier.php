@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Proveedor: distribuidora o laboratorio al que se compra.
+ * Proveedor: fábrica, taller o distribuidora al que se compra.
  */
 class Supplier extends Model
 {

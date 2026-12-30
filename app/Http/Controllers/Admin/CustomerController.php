@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CustomerRequest;
 use App\Models\Customer;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,6 +41,21 @@ class CustomerController extends Controller
             'googleMapsKey' => config('services.google_maps.key'),
             'phoneCountries' => collect(Customer::PHONE_COUNTRIES)->map(fn (array $country, string $dial) => [...$country, 'dial' => $dial])->values(),
         ]);
+    }
+
+    /**
+     * GET /admin/customers/search?q= — buscador de clientes del punto de venta (JSON). Solo los activos.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        return response()->json(
+            Customer::search($request->query('q'))
+                ->where('is_active', true)
+                ->orderBy('first_last_name')->orderBy('first_name')
+                ->limit(10)
+                ->get()
+                ->map(fn (Customer $customer) => ['code' => $customer->code, 'name' => $customer->full_name, 'document' => $customer->document]),
+        );
     }
 
     /**

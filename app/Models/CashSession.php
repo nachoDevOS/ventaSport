@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * TURNO DE CAJA: desde la apertura (con conteo de billetes) hasta el cierre (arqueo).
+ * TURNO DE CAJA: desde la apertura hasta el cierre, cada una con un monto general (sin corte de billetes).
  * La lógica está en App\Services\CashService.
  */
 class CashSession extends Model
@@ -38,12 +38,12 @@ class CashSession extends Model
 
     public function cashRegister(): BelongsTo
     {
-        return $this->belongsTo(CashRegister::class);
+        return $this->belongsTo(CashRegister::class)->withTrashed();
     }
 
     public function branch(): BelongsTo
     {
-        return $this->belongsTo(Branch::class);
+        return $this->belongsTo(Branch::class)->withTrashed();
     }
 
     public function user(): BelongsTo
@@ -54,11 +54,6 @@ class CashSession extends Model
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewUser_id')->withTrashed();
-    }
-
-    public function counts(): HasMany
-    {
-        return $this->hasMany(CashSessionCount::class);
     }
 
     public function movements(): HasMany

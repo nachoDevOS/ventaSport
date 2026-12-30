@@ -1,6 +1,8 @@
 /**
  * Pieza de Gestión de usuarios (se usa en pages/admin/users/index.tsx).
  */
+import { SimpleSelect } from '@/components/admin/common/simple-select';
+import { ALL } from '@/components/admin/common/table-toolbar';
 import InputError from '@/components/shared/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -9,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { type User } from '@/types';
+import { type Option } from '@/types/admin/store';
 import { type UserForm } from '@/types/admin/users';
 import { useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -18,7 +21,19 @@ import { FormEventHandler, useEffect } from 'react';
  * Ventana para crear un usuario (user = null) o editarlo (user = el usuario elegido).
  * Envía el formulario a UserController@store o UserController@update.
  */
-export function UserFormDialog({ open, onClose, user, roles }: { open: boolean; onClose: () => void; user: User | null; roles: string[] }) {
+export function UserFormDialog({
+    open,
+    onClose,
+    user,
+    roles,
+    branches,
+}: {
+    open: boolean;
+    onClose: () => void;
+    user: User | null;
+    roles: string[];
+    branches: Option[];
+}) {
     // Si recibimos un usuario estamos EDITANDO; si es null, CREANDO
     const isEdit = user !== null;
     // useForm de Inertia guarda: los campos (data), los errores de Laravel (errors) y si se está enviando (processing)
@@ -26,6 +41,7 @@ export function UserFormDialog({ open, onClose, user, roles }: { open: boolean; 
         name: '',
         email: '',
         role: 'user',
+        branch_id: '',
         is_active: true,
         password: '',
         password_confirmation: '',
@@ -40,6 +56,7 @@ export function UserFormDialog({ open, onClose, user, roles }: { open: boolean; 
             email: user?.email ?? '',
             // Rol por defecto al crear: Operador (si existe) o el primero de la lista
             role: user?.role ?? (roles.includes('Operador') ? 'Operador' : (roles[0] ?? '')),
+            branch_id: user?.branch_id ? String(user.branch_id) : '',
             is_active: user?.is_active ?? true,
             password: '',
             password_confirmation: '',
@@ -115,6 +132,20 @@ export function UserFormDialog({ open, onClose, user, roles }: { open: boolean; 
                             <InputError message={errors.is_active} />
                         </div>
                     </div>
+                    {branches.length > 0 && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="branch_id">Sucursal</Label>
+                            <SimpleSelect
+                                id="branch_id"
+                                options={branches}
+                                value={data.branch_id}
+                                allLabel="Todas las sucursales"
+                                onChange={(value) => setData('branch_id', value === ALL ? '' : value)}
+                            />
+                            <p className="text-muted-foreground text-xs">Con una sucursal elegida, solo ve y vende lo de esa sucursal.</p>
+                            <InputError message={errors.branch_id} />
+                        </div>
+                    )}
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="password">Contraseña</Label>

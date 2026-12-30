@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\CashSession;
+use App\Models\Stock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
-/** Sucursales (farmacias y almacenes). */
+/** Sucursales (tiendas y almacenes). */
 class BranchController extends ResourceController
 {
     protected function model(): string
@@ -21,7 +21,7 @@ class BranchController extends ResourceController
         return [
             'title' => 'Sucursales',
             'singular' => 'Sucursal',
-            'description' => 'Farmacias y almacenes de la empresa. El stock, las cajas y las ventas pertenecen a una sucursal.',
+            'description' => 'Tiendas y almacenes de la empresa. El stock, las cajas y las ventas pertenecen a una sucursal.',
             'route' => 'admin.branches',
             'permission' => 'sucursales',
         ];
@@ -31,7 +31,7 @@ class BranchController extends ResourceController
     {
         return [
             ['name' => 'code', 'label' => 'Código', 'type' => 'text', 'placeholder' => 'SUC-01'],
-            ['name' => 'name', 'label' => 'Nombre', 'type' => 'text', 'placeholder' => 'Farmacia Central'],
+            ['name' => 'name', 'label' => 'Nombre', 'type' => 'text', 'placeholder' => 'Tienda Central'],
             ['name' => 'address', 'label' => 'Dirección', 'type' => 'text'],
             ['name' => 'phone', 'label' => 'Teléfono', 'type' => 'text'],
             ['name' => 'is_warehouse', 'label' => 'Es almacén central', 'type' => 'checkbox', 'default' => false],
@@ -70,8 +70,8 @@ class BranchController extends ResourceController
 
     protected function deleteBlocker(Model $model): ?string
     {
-        if (Batch::where('branch_id', $model->id)->where('stock', '>', 0)->exists()) {
-            return "No se puede eliminar: {$model->name} todavía tiene stock. Transfiérelo o dalo de baja primero.";
+        if (Stock::where('branch_id', $model->id)->where('quantity', '>', 0)->exists()) {
+            return "No se puede eliminar: {$model->name} todavía tiene stock. Traspásalo o dalo de baja primero.";
         }
         if (CashSession::where('branch_id', $model->id)->where('status', CashSession::OPEN)->exists()) {
             return "No se puede eliminar: {$model->name} tiene cajas abiertas.";

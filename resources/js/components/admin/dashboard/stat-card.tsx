@@ -1,18 +1,23 @@
 /**
  * Pieza del Dashboard (se usa en pages/admin/dashboard.tsx).
  */
+import { AnimatedNumber } from '@/components/admin/dashboard/animated-number';
 import { cn } from '@/lib/utils';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
-export interface Kpi {
+interface Kpi {
     label: string;
     value: number;
+    /** Cómo se escribe el número (ej: money). Por defecto, entero. */
+    format?: (value: number) => string;
     /** Texto chico debajo del número */
     hint: string;
     /** Variación en % contra el período anterior (opcional) */
     trend?: number | null;
     /** Proporción 0–100 que se dibuja como barra fina (opcional) */
     ratio?: number;
+    /** Valores en orden, para una línea chica de tendencia (opcional) */
+    spark?: number[];
 }
 
 // Divisores entre celdas: 2 columnas en celular y tablet, 4 en escritorio
@@ -26,9 +31,12 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
                 <div key={kpi.label} className={cn('flex min-w-0 flex-col gap-3 p-4 sm:p-5', cellBorders[i])}>
                     <p className="text-muted-foreground text-xs sm:text-sm">{kpi.label}</p>
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                        <p className="font-display num text-2xl leading-none font-semibold sm:text-3xl">{kpi.value.toLocaleString('es')}</p>
+                        <p className="font-display num text-2xl leading-none font-semibold sm:text-3xl">
+                            <AnimatedNumber value={kpi.value} format={kpi.format} />
+                        </p>
                         {kpi.trend !== undefined && kpi.trend !== null && <Trend value={kpi.trend} />}
                     </div>
+                    {kpi.spark && <Sparkline values={kpi.spark} />}
                     {kpi.ratio !== undefined ? (
                         <div className="space-y-1.5">
                             <div className="bg-muted h-1 overflow-hidden rounded-full">
@@ -42,6 +50,33 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
                 </div>
             ))}
         </div>
+    );
+}
+
+/** Línea chica de tendencia, sin ejes: solo muestra la forma. El punto marca el último valor. */
+function Sparkline({ values }: { values: number[] }) {
+    const width = 120;
+    const height = 24;
+    const pad = 3;
+    const max = Math.max(...values, 1);
+    const x = (index: number) => pad + (index / Math.max(1, values.length - 1)) * (width - pad * 2);
+    const y = (value: number) => height - pad - (value / max) * (height - pad * 2);
+    const last = values.length - 1;
+
+    return (
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-6 w-full max-w-32" aria-hidden="true">
+            <polyline
+                pathLength={1}
+                className="dash-line"
+                points={values.map((value, index) => `${x(index)},${y(value)}`).join(' ')}
+                fill="none"
+                stroke="var(--chart-1)"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <circle cx={x(last)} cy={y(values[last])} r={2.5} fill="var(--chart-1)" />
+        </svg>
     );
 }
 

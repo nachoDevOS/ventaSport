@@ -19,6 +19,8 @@ export type UserForm = {
     email: string;
     /** Nombre del rol elegido, ej: "Operador" */
     role: string;
+    /** Id de la sucursal donde trabaja. Vacío = todas */
+    branch_id: string;
     is_active: boolean;
     password: string;
     password_confirmation: string;

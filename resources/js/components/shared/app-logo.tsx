@@ -1,43 +1,35 @@
 /**
- * LOGO del panel. Para usar tu propio logo, guarda la imagen en public/images/logo.png
- * (cuadrada, ideal 256×256 px, PNG con fondo transparente). Si no existe, se muestra el ícono por defecto.
+ * LOGO y nombre del sistema (menú lateral y login). Para usar tu propio logo, guarda la imagen en public/images/
+ * (cuadrada, ideal 256×256 px, PNG con fondo transparente) y escribe su ruta en LOGO_SRC.
  */
-import { Code2 } from 'lucide-react';
-import { useState } from 'react';
+import { Shirt } from 'lucide-react';
 
-// Ruta del logo. Cámbiala si usas otro nombre o formato (ej: '/images/logo.svg')
-const LOGO_SRC = '/images/logo.png';
+export const APP_NAME = 'VentaSport';
+
+// Ej: '/images/logo.png'. null = se muestra la camiseta
+const LOGO_SRC: string | null = null;
 
 /** Solo el logo cuadrado (se usa en el menú lateral y en el login). */
 export function AppLogoMark({ className = '' }: { className?: string }) {
-    const [failed, setFailed] = useState(false);
-
-    if (!failed) {
-        return (
-            <img
-                src={LOGO_SRC}
-                alt="Logo"
-                onError={() => setFailed(true)}
-                className={`aspect-square size-8 shrink-0 rounded-lg object-contain ${className}`}
-            />
-        );
+    if (LOGO_SRC) {
+        return <img src={LOGO_SRC} alt="Logo" className={`aspect-square size-8 shrink-0 rounded-lg object-contain ${className}`} />;
     }
 
     return (
         <div className={`logo-mark flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg text-white ${className}`}>
-            <Code2 className="size-[58%]" strokeWidth={2.25} />
+            <Shirt className="size-[58%]" strokeWidth={2.25} />
         </div>
     );
 }
 
-/** Logo + nombre "Panel Admin" (arriba del menú lateral). */
+/** Logo + nombre del sistema (arriba del menú lateral). */
 export default function AppLogo() {
     return (
         <>
             <AppLogoMark />
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="font-display mb-0.5 truncate leading-none font-semibold">Panel Admin</span>
-                <span className="text-sidebar-foreground/60 truncate text-xs">Sistema de gestión</span>
+                <span className="font-display mb-0.5 truncate leading-none font-semibold">{APP_NAME}</span>
+                <span className="text-sidebar-foreground/60 truncate text-xs">Inventario y ventas</span>
             </div>
         </>
     );

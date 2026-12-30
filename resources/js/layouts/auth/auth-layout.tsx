@@ -1,11 +1,11 @@
 /**
  * MARCO DE LOGIN / REGISTRO / RECUPERAR CONTRASEÑA: mitad izquierda con la marca (siempre oscura) y mitad derecha con el formulario.
  */
-import { AppLogoMark } from '@/components/shared/app-logo';
+import { APP_NAME, AppLogoMark } from '@/components/shared/app-logo';
 import { DevelopedBy } from '@/components/shared/developed-by';
 import { FlashToast } from '@/components/shared/flash-toast';
 import { Link } from '@inertiajs/react';
-import { BarChart3, ShieldCheck, Users } from 'lucide-react';
+import { Shirt, ShoppingCart, Wallet } from 'lucide-react';
 
 interface AuthLayoutProps {
     children: React.ReactNode;
@@ -13,11 +13,11 @@ interface AuthLayoutProps {
     description?: string;
 }
 
-// Lo que trae el sistema (lado izquierdo). Cámbialo por lo que ofrece el sistema de cada cliente.
+// Lo que trae el sistema (lado izquierdo)
 const features = [
-    { icon: Users, title: 'Usuarios y roles', text: 'Crea roles a medida y decide qué puede ver y hacer cada uno.' },
-    { icon: ShieldCheck, title: 'Nada se pierde', text: 'Lo eliminado no se borra: queda guardado quién lo registró y quién lo eliminó.' },
-    { icon: BarChart3, title: 'Indicadores', text: 'Registros, cuentas activas y verificación, de un vistazo.' },
+    { icon: Shirt, title: 'Stock por talla y color', text: 'Sabes qué queda de cada prenda en cada sucursal.' },
+    { icon: ShoppingCart, title: 'Ventas rápidas', text: 'Busca o escanea, cobra en efectivo, QR o mixto e imprime el ticket.' },
+    { icon: Wallet, title: 'Caja que cuadra', text: 'Abre y cierra con un solo monto. El sistema calcula la diferencia.' },
 ];
 
 export default function AuthLayout({ children, title, description }: AuthLayoutProps) {
@@ -27,12 +27,12 @@ export default function AuthLayout({ children, title, description }: AuthLayoutP
             <div className="dark bg-sidebar text-sidebar-foreground relative hidden flex-col justify-between border-r p-10 lg:flex xl:p-12">
                 <Link href={route('home')} className="flex items-center gap-3 text-white">
                     <AppLogoMark className="size-9" />
-                    <span className="font-display text-base font-semibold">Panel Admin</span>
+                    <span className="font-display text-base font-semibold">{APP_NAME}</span>
                 </Link>
 
                 <div className="max-w-md space-y-10">
                     <h2 className="font-display text-[2rem] leading-[1.15] font-semibold text-balance text-white">
-                        Gestión de usuarios, roles y permisos en un solo lugar.
+                        Uniformes y accesorios deportivos: inventario y ventas en un solo lugar.
                     </h2>
                     <ul className="space-y-6">
                         {features.map(({ icon: Icon, title, text }) => (
@@ -49,7 +49,9 @@ export default function AuthLayout({ children, title, description }: AuthLayoutP
                     </ul>
                 </div>
 
-                <p className="text-sidebar-foreground/50 text-xs">© {new Date().getFullYear()} Panel Admin</p>
+                <p className="text-sidebar-foreground/50 text-xs">
+                    © {new Date().getFullYear()} {APP_NAME}
+                </p>
             </div>
 
             {/* Lado derecho: el formulario (login, registro…) llega como children */}
@@ -57,7 +59,7 @@ export default function AuthLayout({ children, title, description }: AuthLayoutP
                 <div className="w-full max-w-sm space-y-8">
                     <Link href={route('home')} className="flex items-center gap-3 lg:hidden">
                         <AppLogoMark className="size-9" />
-                        <span className="font-display text-base font-semibold">Panel Admin</span>
+                        <span className="font-display text-base font-semibold">{APP_NAME}</span>
                     </Link>
                     <div className="space-y-1.5">
                         <h1 className="font-display text-2xl font-semibold">{title}</h1>

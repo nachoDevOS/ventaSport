@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
-/** Categorías para agrupar productos (ej: Analgésicos, Antibióticos). */
+/** Categorías para agrupar productos (ej: Camisetas, Shorts, Balones). */
 class CategoryController extends ResourceController
 {
     protected function model(): string
@@ -20,7 +20,7 @@ class CategoryController extends ResourceController
         return [
             'title' => 'Categorías',
             'singular' => 'Categoría',
-            'description' => 'Categorías para agrupar productos (ej: Analgésicos, Antibióticos).',
+            'description' => 'Categorías para agrupar productos (ej: Camisetas, Shorts, Balones).',
             'route' => 'admin.categories',
             'permission' => 'productos',
         ];
@@ -34,7 +34,7 @@ class CategoryController extends ResourceController
     protected function fields(): array
     {
         return [
-            ['name' => 'name', 'label' => 'Nombre', 'type' => 'text'],
+            ['name' => 'name', 'label' => 'Nombre', 'type' => 'text', 'placeholder' => 'Camisetas'],
         ];
     }
 

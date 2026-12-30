@@ -91,16 +91,16 @@ class UserManagementTest extends TestCase
 
     public function test_dashboard_shows_user_metrics()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withRole('Supervisor')->create();
 
         $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('admin/dashboard')
-                ->where('stats.total', 1)
-                ->has('monthly', 12)
-                ->has('recentUsers', 1));
+                ->where('users.stats.total', 1)
+                ->has('users.monthly', 12)
+                ->has('users.recentUsers', 1));
     }
 
     public function test_users_are_paginated_on_the_server_with_per_page()

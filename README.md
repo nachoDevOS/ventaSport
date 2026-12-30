@@ -1,62 +1,102 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# VentaSport
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Control de inventario y ventas para tiendas de **uniformes y accesorios deportivos**: catálogo por talla y color,
+stock por sucursal, compras, punto de venta con cobro en efectivo, QR o mixto, caja y reportes.
 
-## About Laravel
+Hecho con Laravel 12 (PHP 8.3), Inertia v2, React 19, TypeScript y Tailwind CSS v4.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **[GUIA.md](GUIA.md)**: cómo está armado el código, reglas del negocio y cómo agregar pantallas.
+- **[PRODUCT.md](PRODUCT.md)**: para quién es el sistema y qué decisiones de diseño respeta.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Qué incluye
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Módulo | Qué hace |
+|---|---|
+| **Punto de venta** | Buscador por nombre, equipo, SKU o código de barras; carrito por talla y color; efectivo, QR o mixto; descuento general; ticket imprimible. |
+| **Ventas** | Historial con filtros, detalle, reimpresión y anulación (devuelve el stock). |
+| **Caja** | Apertura y cierre con **un solo monto** (sin contar billetes), ingresos y egresos, revisión de diferencias. |
+| **Inventario** | Stock por sucursal, stock bajo, ajustes, traspasos y kardex de cada variante. |
+| **Compras** | Ingreso de mercadería por talla y color; actualiza stock y costo promedio. |
+| **Productos** | Uniformes (con tallas y colores) y accesorios; foto, SKU, código de barras y precio por variante. |
+| **Catálogos** | Categorías, marcas, tallas, colores, proveedores, clientes, sucursales y cajas. |
+| **Reportes y dashboard** | Ventas, ganancia, productos más vendidos e inventario valorizado. Cada rol ve solo lo suyo. |
+| **Usuarios y roles** | Un rol por usuario y permisos editables desde el panel. |
 
-## Learning Laravel
+## Instalación
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Necesitas PHP 8.3, Composer, Node 20 o superior y MySQL.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Crea la base de datos `ventasport`, revisa los datos `DB_*` del `.env` y sigue:
 
-## Contributing
+```bash
+php artisan migrate --seed   # tablas, roles y tienda de ejemplo
+php artisan storage:link     # para que se vean las fotos de los productos
+npm run build
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Para desarrollar, `composer dev` levanta Laravel, la cola, los logs y Vite juntos.
+Si el puerto 8000 está ocupado: `php artisan serve --port=8077` y, en otra terminal, `npm run dev`.
 
-## Code of Conduct
+### Variables del `.env` que importan
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Variable | Para qué |
+|---|---|
+| `APP_TIMEZONE` | Zona horaria de ventas y cierres (`America/La_Paz`). |
+| `FILESYSTEM_DISK` | `public` guarda las fotos en este servidor; `s3` en un almacenamiento externo (`AWS_*`). |
+| `GOOGLE_MAPS_API_KEY` | Opcional: mapa para ubicar clientes. Sin ella se escriben las coordenadas. |
 
-## Security Vulnerabilities
+## Usuarios de ejemplo
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Los crea `migrate --seed`. Todos usan la contraseña `password`.
 
-## License
+| Correo | Rol | Sucursal |
+|---|---|---|
+| `admin@admin.com` | Super Admin | Todas |
+| `encargado@admin.com` | Encargado | Todas |
+| `cajero@admin.com` | Cajero | Tienda Central |
+| `cajero.norte@admin.com` | Cajero | Tienda Norte |
+| `almacen@admin.com` | Almacenero | Todas |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-"# plantilla-react" 
-"# Farma360" 
-"# plantilla-react" 
-"# ventaSport" 
+### Antes de producción
+
+> ⚠️ No cargues los datos de ejemplo: sus contraseñas son públicas. Si ya los cargaste, cámbialas y desactiva las cuentas
+> que no uses.
+
+1. Pon `APP_ENV=production` y `APP_DEBUG=false` en el `.env`.
+2. Corre `php artisan migrate --force`, sin `--seed`. Los roles y permisos se crean igual.
+3. Crea tu cuenta desde `/register`. Entra con el rol Operador, que no puede hacer nada todavía.
+4. Dale acceso total, con tu correo:
+
+   ```bash
+   php artisan tinker --execute 'App\Models\User::firstWhere("email", "tu@correo.com")->syncRoles(["Super Admin"]);'
+   ```
+
+## Ajustes del negocio
+
+En [`config/tienda.php`](config/tienda.php):
+
+| Clave | Valor | Qué cambia |
+|---|---|---|
+| `payment_methods` | efectivo, qr | Formas de pago. Mixto es una venta con las dos. |
+| `cash_difference_limit` | 10 | Diferencia de cierre (Bs) desde la que otra persona debe aprobarlo. |
+| `show_expected_cash` | true | `false` = cierre ciego: el cajero no ve cuánto debería haber. |
+| `discount_limit` | 20 | Descuento máximo de una venta, en % del subtotal. |
+
+## Pruebas y calidad
+
+```bash
+php artisan test               # todas (usan SQLite en memoria: no tocan tu base de datos)
+php artisan test tests/Unit    # solo unitarias
+vendor/bin/pint                # formato PHP
+npx tsc --noEmit               # tipos
+npx eslint resources/js        # reglas de React
+npm run format                 # formato TypeScript
+```

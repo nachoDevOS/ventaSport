@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('address')->nullable();
             $table->string('phone', 30)->nullable();
-            $table->boolean('is_warehouse')->default(false); // true = almacén: guarda mercadería, no vende
+            $table->boolean('is_warehouse')->default(false); // true = almacén
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             // REGLA DEL SISTEMA: registerUser_id, registerRole, deleteUser_id, deleteRole, deleteReason y deleted_at

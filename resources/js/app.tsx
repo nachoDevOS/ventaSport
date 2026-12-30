@@ -5,7 +5,7 @@
 import '../css/app.css';
 
 import { initializeTheme } from '@/hooks/use-appearance';
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
@@ -19,7 +19,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 // Arranca la aplicación
 createInertiaApp({
-    // Título de la pestaña: <Head title="Usuarios" /> → "Usuarios - Panel Admin"
+    // Título de la pestaña: <Head title="Usuarios" /> → "Usuarios - VentaSport"
     title: (title) => `${title} - ${appName}`,
     // Busca la página: Inertia::render('admin/dashboard') → ./pages/admin/dashboard.tsx
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
@@ -36,3 +36,24 @@ createInertiaApp({
 
 // Aplica el modo claro / oscuro guardado
 initializeTheme();
+
+// Los enlaces del menú usan "prefetch": al pasar el mouse guardan la página por unos segundos.
+// Si después se guarda algo (abrir/cerrar caja, crear, editar, eliminar…), esa copia quedó vieja:
+// se descarta para que el siguiente clic traiga los datos actuales.
+router.on('finish', (event) => {
+    if (event.detail.visit.method !== 'get') {
+        router.flushAll();
+    }
+});
+
+// La rueda del mouse no cambia los campos numéricos: con el cursor encima de uno enfocado, el navegador sube o baja el valor
+document.addEventListener(
+    'wheel',
+    (event) => {
+        const { target } = event;
+        if (target instanceof HTMLInputElement && target.type === 'number' && target === document.activeElement) {
+            event.preventDefault();
+        }
+    },
+    { passive: false },
+);

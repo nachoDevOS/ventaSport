@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Sucursal (farmacia o almacén). Todo el stock, las cajas y las ventas pertenecen a una.
+ * Sucursal (tienda o almacén). Todo el stock, las cajas y las ventas pertenecen a una.
  */
 class Branch extends Model
 {
@@ -26,8 +26,8 @@ class Branch extends Model
         return $this->hasMany(User::class);
     }
 
-    public function batches(): HasMany
+    public function stocks(): HasMany
     {
-        return $this->hasMany(Batch::class);
+        return $this->hasMany(Stock::class);
     }
 }

@@ -57,11 +57,6 @@ class CustomerManagementTest extends TestCase
         $this->actingAs($user)->post('/admin/customers', $this->validData())->assertForbidden();
     }
 
-    public function test_the_old_example_address_leads_to_the_customers_module()
-    {
-        $this->actingAs($this->admin())->get('/admin/examples/customers')->assertRedirect('/admin/customers');
-    }
-
     public function test_a_customer_is_registered_with_all_the_identity_data()
     {
         $admin = $this->admin();

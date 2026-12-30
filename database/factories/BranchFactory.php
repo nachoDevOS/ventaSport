@@ -14,7 +14,7 @@ class BranchFactory extends Factory
     {
         return [
             'code' => 'SUC-'.fake()->unique()->numerify('###'),
-            'name' => 'Farmacia '.fake()->unique()->lastName(),
+            'name' => 'Tienda '.fake()->unique()->lastName(),
             'address' => fake()->streetAddress(),
             'phone' => fake()->numerify('7#######'),
             'is_warehouse' => false,

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\CashMovement;
 use App\Models\CashRegister;
 use App\Models\CashSession;
-use App\Models\Denomination;
 use App\Services\CashService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -16,9 +15,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * CAJA con corte de billetes.
+ * CAJA sin corte de billetes: se abre y se cierra con un monto general.
  * Permisos: caja.ver (mi caja e historial propio) · caja.operar (abrir, movimientos, cerrar)
- *           caja.aprobar (ver todos los turnos y aprobar diferencias) · caja.editar (cajas y billetes)
+ *           caja.aprobar (ver todos los turnos y aprobar diferencias) · caja.editar (registrar cajas)
  */
 class CashController extends Controller
 {
@@ -32,17 +31,17 @@ class CashController extends Controller
 
         return Inertia::render('admin/cash/index', [
             'session' => $session,
-            'summary' => $session ? $this->cash->summary($session) : null,
+            'summary' => $session ? $this->cash->summaryFor($session, $user) : null,
+            'differenceLimit' => (float) config('tienda.cash_difference_limit'),
             'registers' => $session ? [] : CashRegister::with('branch:id,name')
                 ->where('is_active', true)
                 ->whereIn('branch_id', $user->allowedBranchIds())
                 ->whereDoesntHave('sessions', fn (Builder $q) => $q->where('status', CashSession::OPEN))
                 ->orderBy('name')
                 ->get(['id', 'name', 'branch_id']),
-            'denominations' => Denomination::where('is_active', true)->orderByDesc('value')->get(['id', 'value', 'type']),
-            'movementTypes' => CashMovement::LABELS,
+            'movementTypes' => CashMovement::TYPES,
             'movementMethods' => CashMovement::METHODS,
-            'paymentMethods' => config('farmacia.payment_methods'),
+            'paymentMethods' => config('tienda.payment_methods'),
             'lastClosed' => $session ? null : CashSession::where('user_id', $user->id)->whereNotNull('closed_at')->latest('closed_at')->first(),
         ]);
     }
@@ -51,12 +50,11 @@ class CashController extends Controller
     {
         $data = $request->validate([
             'cash_register_id' => ['required', Rule::exists('cash_registers', 'id')->whereNull('deleted_at')],
-            'counts' => ['present', 'array'],
-            'counts.*' => ['integer', 'min:0'],
-        ], [], ['cash_register_id' => 'caja']);
+            'amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
+        ], [], ['cash_register_id' => 'caja', 'amount' => 'monto inicial']);
 
-        $session = $this->cash->open(CashRegister::findOrFail($data['cash_register_id']), $request->user(), $data['counts']);
-        $message = 'Caja abierta con '.number_format((float) $session->opening_amount, 2).' de fondo inicial.';
+        $session = $this->cash->open(CashRegister::findOrFail($data['cash_register_id']), $request->user(), (float) $data['amount']);
+        $message = 'Caja abierta con Bs '.number_format((float) $session->opening_amount, 2).'.';
 
         // Con la caja abierta, quien puede vender pasa directo al punto de venta.
         return $request->user()->can('ventas.crear')
@@ -83,17 +81,16 @@ class CashController extends Controller
     public function close(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'counts' => ['present', 'array'],
-            'counts.*' => ['integer', 'min:0'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:9999999'],
             'note' => ['nullable', 'string', 'max:255'],
-        ]);
+        ], [], ['amount' => 'efectivo en caja', 'note' => 'observación']);
 
-        $session = $this->cash->close($this->currentOrFail($request), $data['counts'], $data['note'] ?? null);
+        $session = $this->cash->close($this->currentOrFail($request), (float) $data['amount'], $data['note'] ?? null);
 
         return to_route('admin.cash.sessions.show', $session)->with(
             $session->status === CashSession::PENDING ? 'error' : 'success',
             $session->status === CashSession::PENDING
-                ? 'Caja cerrada con diferencia de '.number_format((float) $session->difference, 2).'. Queda pendiente de revisión.'
+                ? 'Caja cerrada con una diferencia de Bs '.number_format((float) $session->difference, 2).'. Queda pendiente de revisión.'
                 : 'Caja cerrada correctamente.',
         );
     }
@@ -115,17 +112,17 @@ class CashController extends Controller
         return Inertia::render('admin/cash/sessions', ['sessions' => $sessions, 'filters' => $filters]);
     }
 
-    /** GET /admin/cash/sessions/{session} — detalle: corte de billetes, movimientos y ventas. */
+    /** GET /admin/cash/sessions/{session} — detalle: montos, movimientos y ventas. */
     public function show(Request $request, CashSession $session): Response
     {
         $this->authorizeView($request, $session);
 
         return Inertia::render('admin/cash/show', [
-            'session' => $session->load('cashRegister:id,name', 'branch:id,name', 'user:id,name', 'reviewedBy:id,name', 'counts', 'movements'),
-            'summary' => $this->cash->summary($session),
+            'session' => $session->load('cashRegister:id,name', 'branch:id,name', 'user:id,name', 'reviewedBy:id,name', 'movements'),
+            'summary' => $this->cash->summaryFor($session, $request->user()),
             'sales' => $session->sales()->with('payments')->latest('id')->get(['id', 'number', 'total', 'status', 'customer_name', 'created_at']),
-            'paymentMethods' => config('farmacia.payment_methods'),
-            'movementTypes' => CashMovement::LABELS,
+            'paymentMethods' => config('tienda.payment_methods'),
+            'movementTypes' => CashMovement::TYPES,
             'movementMethods' => CashMovement::METHODS,
             'canApprove' => $session->status === CashSession::PENDING && $request->user()->can('caja.aprobar') && $session->user_id !== $request->user()->id,
         ]);

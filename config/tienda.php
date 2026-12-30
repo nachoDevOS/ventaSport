@@ -7,9 +7,6 @@
 
 return [
 
-    // Moneda que se muestra en pantallas y tickets
-    'currency' => 'Bs',
-
     // Formas de pago del punto de venta. El pago mixto es una venta con las dos.
     // "efectivo" es la única que se cuenta al cerrar la caja y la única que da cambio.
     'payment_methods' => [

@@ -7,35 +7,44 @@
 web
 
 ## Users
-Funcionarios y personal de oficina, no técnicos, que cargan y consultan datos muchas horas al día desde PCs de escritorio. Un administrador gestiona usuarios y roles.
+Personal de tiendas de ropa deportiva, no técnico:
+- **Cajero**: vende con el cliente al frente; necesita velocidad, teclado y lector de código de barras.
+- **Almacenero**: registra compras, ajustes y traspasos.
+- **Encargado**: supervisa ventas, cierres de caja, stock y ganancias.
+- **Administrador**: gestiona usuarios, roles, sucursales y cajas.
 
 ## Product Purpose
-Plantilla base (Laravel 12 + Inertia + React + Tailwind v4) desde la que se arranca cada sistema administrativo nuevo para clientes (gobierno, empresas; p. ej. Jichi). Trae resuelto lo común: login/registro, dashboard con métricas, gestión de usuarios con roles y activación, eliminación lógica con registro de quién creó / eliminó, ajustes de perfil/contraseña/apariencia. Éxito: que cada sistema derivado arranque viéndose profesional y que agregar módulos nuevos sea copiar patrones existentes.
+VentaSport controla el inventario y las ventas de uniformes y accesorios deportivos. Responde tres preguntas: qué hay (por talla, color y sucursal), qué se vendió y si el dinero de la caja cuadra.
 
 ## Positioning
-Base propia del desarrollador para entregar sistemas administrativos a clientes con una primera impresión de software moderno tipo SaaS, sin perder legibilidad para uso de oficina diario.
+Sistema interno de tienda pensado para mercadería con tallas y colores, con el mismo punto de venta probado en los otros sistemas del desarrollador.
 
 ## Operating Context
-- Uso prolongado en jornada de oficina; tablas, filtros, formularios y exportación CSV son el trabajo diario.
-- Interfaz en español.
+- Mostrador y almacén en PCs de escritorio, muchas horas al día; también se consulta desde el celular.
+- Interfaz en español, moneda boliviana (Bs), hora de La Paz.
+- Varias sucursales. Quien tiene una sucursal asignada solo ve y vende en ella.
 - Modo claro y oscuro con selector (claro / oscuro / sistema).
-- Roles y permisos con spatie/laravel-permission: un rol por usuario, permisos `modulo.accion` desde el catálogo config/roles.php. Roles iniciales: Super Admin (todo, protegido), Administrador, Supervisor, Operador. Se gestionan en /admin/roles.
+- Un rol por usuario y permisos `modulo.accion` desde config/roles.php. Roles iniciales: Super Admin, Administrador, Encargado, Cajero, Almacenero, Supervisor, Operador.
 
 ## Capabilities and Constraints
-- Rutas: /dashboard, /admin/users (CRUD, toggle), /admin/roles (roles y matriz de permisos), /settings/*, auth completo.
-- Datos de demo vía `php artisan db:seed` (admin@admin.com / password, 48 usuarios).
+- Punto de venta, ventas, caja, inventario con kardex, compras, productos con variantes, catálogos, clientes, reportes, usuarios y roles.
+- Cobro en efectivo, QR o mixto. El QR se registra a mano: no hay conexión con el banco.
+- La caja abre y cierra con un monto general, sin conteo de billetes.
+- El ticket es un comprobante interno, no una factura del SIAT.
+- Nada se borra físicamente: eliminación lógica y registro de quién hizo cada cosa.
+- Fuera de alcance hoy: crédito o apartado, uniformes personalizados (nombre y número), cambios de talla, promociones por temporada, catálogo público.
 - Componentes UI estilo shadcn en `resources/js/components/ui`.
 
 ## Brand Commitments
-- Tipografía: Roboto (pedida por el usuario 2026-10-29, estilo de sus otros sistemas). Binding.
+- Tipografía: Instrument Sans en textos y títulos, Share Tech Mono en el ticket impreso. Se cambian en `resources/css/app.css` y `resources/views/app.blade.php`.
 - Paleta: corporativo azul (elegida por el usuario 2026-10-28). Menú lateral azul marino #0B1B33 también en modo claro, primario azul #0D6EFD, fondo gris perla #F4F6F9 con tarjetas blancas. Modo oscuro negro neutro (sin tinte azul), azul solo como acento. Sin degradados ni brillos decorativos. Tokens en `resources/css/app.css`.
-- Nombre genérico "Panel Admin": cada cliente lo reemplaza.
+- Nombre del producto: VentaSport (`APP_NAME` del .env, `components/shared/app-logo.tsx` y `config/seo.php`).
 
 ## Evidence on Hand
-Solo datos de demo generados por seeder. No hay clientes, testimonios ni métricas reales; no inventarlos.
+Solo datos de demo generados por seeder (`php artisan db:seed`). No hay clientes, testimonios ni métricas reales; no inventarlos.
 
 ## Product Principles
-1. Legible antes que llamativo: funcionarios lo usan horas; el contraste y la densidad sirven al trabajo.
-2. Primera impresión de producto moderno: el cliente debe ver software serio, no una plantilla.
-3. Patrones repetibles: cada pantalla nueva debe poder copiar la estructura de usuarios/roles.
-4. Neutral de marca: el estilo debe aceptar el logo y nombre de cualquier cliente.
+1. Legible antes que llamativo: se usa horas; el contraste y la densidad sirven al trabajo.
+2. La venta primero: en el mostrador, menos clics y teclado siempre disponible.
+3. Los números tienen que cuadrar: stock, costo y caja salen de movimientos registrados, nunca de un número editado a mano.
+4. Patrones repetibles: cada pantalla nueva copia la estructura de las que ya existen.

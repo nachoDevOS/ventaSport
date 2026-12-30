@@ -49,3 +49,91 @@ export function formatDay(
 export function formatPublicCode(code: string): string {
     return code.match(/.{1,4}/g)?.join('-') ?? code;
 }
+
+/** Moneda del sistema (debe coincidir con config/tienda.php → currency). */
+const CURRENCY = 'Bs';
+
+/** Monto con 2 decimales y moneda: money(12.5) → "Bs 12.50". Acepta los decimales que Laravel manda como texto. */
+export function money(value: number | string | null | undefined, withCurrency = true): string {
+    const amount = Number(value ?? 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return withCurrency ? `${CURRENCY} ${amount}` : amount;
+}
+
+/** Fecha de hoy en formato "Y-m-d" (para inputs type="date"). */
+export function today(): string {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+const BELOW_THIRTY = [
+    '',
+    'un',
+    'dos',
+    'tres',
+    'cuatro',
+    'cinco',
+    'seis',
+    'siete',
+    'ocho',
+    'nueve',
+    'diez',
+    'once',
+    'doce',
+    'trece',
+    'catorce',
+    'quince',
+    'dieciséis',
+    'diecisiete',
+    'dieciocho',
+    'diecinueve',
+    'veinte',
+    'veintiún',
+    'veintidós',
+    'veintitrés',
+    'veinticuatro',
+    'veinticinco',
+    'veintiséis',
+    'veintisiete',
+    'veintiocho',
+    'veintinueve',
+];
+const TENS = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+const HUNDREDS = [
+    '',
+    'ciento',
+    'doscientos',
+    'trescientos',
+    'cuatrocientos',
+    'quinientos',
+    'seiscientos',
+    'setecientos',
+    'ochocientos',
+    'novecientos',
+];
+
+function wordsBelowThousand(value: number): string {
+    if (value === 100) return 'cien';
+    const rest = value % 100;
+    const lastTwo = rest < 30 ? BELOW_THIRTY[rest] : `${TENS[Math.floor(rest / 10)]}${rest % 10 ? ` y ${BELOW_THIRTY[rest % 10]}` : ''}`;
+    return [HUNDREDS[Math.floor(value / 100)], lastTwo].filter(Boolean).join(' ');
+}
+
+/** Monto en letras como en los comprobantes de Bolivia: amountInWords(9.9) → "Nueve 90/100 Bolivianos". */
+export function amountInWords(value: number | string | null | undefined): string {
+    const [integer, cents] = Number(value ?? 0)
+        .toFixed(2)
+        .split('.');
+    const whole = Number(integer);
+    const millions = Math.floor(whole / 1_000_000);
+    const thousands = Math.floor(whole / 1000) % 1000;
+    const units = whole % 1000;
+    const words =
+        [
+            millions > 0 && (millions === 1 ? 'un millón' : `${wordsBelowThousand(millions)} millones`),
+            thousands > 0 && (thousands === 1 ? 'mil' : `${wordsBelowThousand(thousands)} mil`),
+            units > 0 && wordsBelowThousand(units),
+        ]
+            .filter(Boolean)
+            .join(' ') || 'cero';
+    return `${words.charAt(0).toUpperCase()}${words.slice(1)} ${cents}/100 Bolivianos`;
+}

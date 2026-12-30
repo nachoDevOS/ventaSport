@@ -13,7 +13,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * CRUD GENÉRICO para catálogos simples (sucursales, proveedores, clientes, categorías, cajas…).
+ * CRUD GENÉRICO para catálogos simples (sucursales, proveedores, categorías, marcas, tallas, colores, cajas…).
  *
  * Cada catálogo es una clase chica que hereda de esta y dice:
  *   - model()   → el modelo (ej: Supplier::class)
@@ -23,7 +23,7 @@ use Inertia\Response;
  *   - rules()   → validación
  * Todas usan la misma página de React: resources/js/pages/admin/resources/index.tsx
  *
- * Rutas (ver routes/admin.php → Route::resourcePage):
+ * Rutas (ver routes/admin.php → catálogos simples):
  *   GET    /admin/{ruta}        index   (permiso modulo.ver)
  *   POST   /admin/{ruta}        store   (modulo.crear)
  *   PUT    /admin/{ruta}/{id}   update  (modulo.editar)
@@ -38,7 +38,7 @@ abstract class ResourceController extends Controller
     abstract protected function meta(): array;
 
     /**
-     * Campos del formulario. type: text | number | email | select | checkbox | image
+     * Campos del formulario. type: text | number | email | select | checkbox | image | color
      * image: se sube un archivo y lo guarda StorageController en S3 (.avif) dentro de "folder"; en la columna queda la ruta.
      *   Sus reglas van en rules() como cualquier campo ('image' => [...], 'remove_image' => ['nullable', 'boolean']).
      *
@@ -48,7 +48,7 @@ abstract class ResourceController extends Controller
 
     /**
      * Columnas de la tabla. type: text | title (nombre en negrita) | person (iniciales y nombre) | boolean | status | money
-     * | docStatus (etiqueta de estado de un documento) | image (miniatura de la ruta guardada en S3).
+     * | docStatus (etiqueta de estado de un documento) | image (miniatura de la ruta guardada en S3) | color (muestra de un #RRGGBB).
      * hint: otra columna que va chica debajo. live: [columna, valor] que dice que la persona está trabajando ahora (punto verde).
      *
      * @return list<array{key: string, label: string, type?: string, hint?: string, live?: array{0: string, 1: string}}>

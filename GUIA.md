@@ -1,7 +1,10 @@
-# Guía del proyecto (para empezar desde cero)
+# Guía de VentaSport (para empezar desde cero)
 
-Esta guía explica **cómo está armado el panel**, **dónde está cada cosa** y **cómo agregar una pantalla nueva**.
-Léela en orden la primera vez.
+Esta guía explica **cómo está armado el sistema**, **qué reglas del negocio cumple** y **cómo agregar una pantalla nueva**.
+Para instalarlo, mira el [README](README.md).
+
+- Si nunca tocaste el proyecto: lee las secciones 1 a 5 en orden.
+- Si quieres saber cómo funcionan ventas, caja, inventario y compras: ve a la **sección 9**.
 
 ---
 
@@ -47,61 +50,64 @@ Cuando entras a `http://127.0.0.1:8000/dashboard` pasa esto:
 
 ## 3. Mapa de carpetas
 
-El proyecto está separado en **dos mundos**, en el backend y en el frontend:
-
-- **admin** → el panel interno (con login): dashboard, usuarios, roles, ajustes.
-- **public** → el sitio público (sin login). **Todavía no existe**: sus carpetas están listas para cuando se implemente.
-- Lo que usan los dos (login, logo, avisos, botones…) va en carpetas **compartidas**, así nada se repite.
+Todo el sistema es un **panel interno con login** (carpetas `admin`). La dirección `/` manda directo al panel.
+Lo que también usan las pantallas de login (logo, avisos, campo de contraseña…) va en carpetas **compartidas** (`shared`).
 
 ### Backend (Laravel)
 
 ```
 app/
 ├── Http/
-│   ├── Controllers/
-│   │   ├── Admin/                           → 🔒 PANEL
-│   │   │   ├── DashboardController.php      → datos del dashboard
-│   │   │   ├── UserController.php           → listar / crear / editar / eliminar usuarios
-│   │   │   ├── RoleController.php           → roles y permisos (crear, editar permisos, eliminar)
-│   │   │   └── Settings/                    → perfil y contraseña del usuario logueado
-│   │   ├── Auth/                            → login, registro, recuperar contraseña (compartido)
-│   │   └── Public/                          → 🌐 SITIO PÚBLICO (crear cuando se implemente)
-│   ├── Requests/                            → VALIDACIÓN de formularios (Form Requests)
-│   │   ├── Admin/StoreUserRequest.php       → reglas de "Nuevo usuario"
-│   │   ├── Admin/UpdateUserRequest.php      → reglas de "Editar usuario" (+ no quitarte tu rol)
-│   │   ├── Admin/RoleRequest.php            → reglas del formulario de rol (solo permisos del catálogo)
-│   │   ├── Admin/Settings/ProfileUpdateRequest.php → reglas de "Mi perfil"
-│   │   └── Auth/LoginRequest.php            → login (bloquea inactivos y guarda el último acceso)
-│   └── Middleware/HandleInertiaRequests.php → datos que reciben TODAS las páginas (usuario, permisos, avisos)
-├── Policies/UserPolicy.php             → reglas sobre usuarios: permiso del rol + "no te elimines a ti mismo",
-│                                         "solo un Super Admin toca a otro Super Admin"
-├── Support/PermissionCatalog.php       → lee el catálogo de permisos de config/roles.php
+│   ├── Controllers/Admin/              → un controlador por módulo. Reciben la petición y eligen la página de React
+│   │   ├── SaleController.php          → punto de venta, historial y anulación
+│   │   ├── CashController.php          → abrir, movimientos, cerrar, turnos y aprobación
+│   │   ├── InventoryController.php     → stock, ajustes, traspasos y kardex
+│   │   ├── PurchaseController.php      → compras
+│   │   ├── ProductController.php       → productos y sus variantes
+│   │   ├── ResourceController.php      → ⭐ base de los catálogos simples (Category, Brand, Size, Color,
+│   │   │                                 Supplier, Branch y CashRegister la heredan)
+│   │   ├── ReportController.php · DashboardController.php
+│   │   ├── CustomerController.php · UserController.php · RoleController.php
+│   │   └── Settings/                   → perfil y contraseña del usuario logueado
+│   ├── Controllers/Auth/               → login, registro, recuperar contraseña
+│   ├── Requests/                       → VALIDACIÓN de formularios (Form Requests)
+│   └── Middleware/HandleInertiaRequests.php → datos que reciben TODAS las páginas (usuario, permisos, caja, avisos)
+├── Services/                           → ⭐ REGLAS DEL NEGOCIO (ver sección 9)
+│   ├── SaleService.php                 → vender y anular
+│   ├── CashService.php                 → turnos de caja
+│   ├── InventoryService.php            → ÚNICO lugar que cambia el stock
+│   ├── PurchaseService.php             → compras y su anulación
+│   ├── ProductService.php              → guardar producto + variantes, buscador del punto de venta
+│   └── DashboardMetrics.php            → números del dashboard
+├── Exceptions/BusinessException.php    → "no se puede porque…": el mensaje le llega al usuario
+├── Models/                             → una clase por tabla
+│   └── Concerns/Auditable.php          → ⭐ REGLA: eliminación lógica + quién registró / quién eliminó
+├── Policies/UserPolicy.php             → no eliminarse a sí mismo, solo un Super Admin toca a otro
+├── Support/PermissionCatalog.php       → lee el catálogo de permisos
 ├── Console/Commands/SyncPermissions.php → php artisan permissions:sync (catálogo → base de datos)
-├── Models/
-│   ├── Concerns/Auditable.php          → ⭐ REGLA: eliminación lógica + quién registró / quién eliminó
-│   ├── User.php                        → usuario (rol con Spatie: $user->role, $user->can('usuarios.ver'))
-│   └── Role.php / Permission.php       → roles y permisos de Spatie con la regla de eliminación lógica
-└── Providers/AppServiceProvider.php    → Super Admin con acceso total (Gate::before) + $table->auditable()
+└── Providers/AppServiceProvider.php    → Super Admin con acceso total + $table->auditable()
 
 bootstrap/app.php  → páginas de error con diseño (403, 404, 500) y sesión expirada (419)
-config/inertia.php → dónde buscar las páginas de React (resources/js/pages)
+config/tienda.php  → ⭐ AJUSTES DEL NEGOCIO: formas de pago, límites de caja y descuento
 config/roles.php   → ⭐ CATÁLOGO DE PERMISOS: módulos, acciones y roles iniciales (ver sección 8)
-config/permission.php → configuración del paquete spatie/laravel-permission (casi nunca se toca)
-lang/es/           → traducciones al español de Laravel (validación, login, contraseñas, paginación)
+lang/es/           → traducciones al español de Laravel
 
 routes/
-├── web.php        → 🌐 rutas del SITIO PÚBLICO (por ahora solo "/" → manda al panel) + carga las otras dos
-├── admin.php      → 🔒 rutas del PANEL (dashboard, ajustes, /admin/users, /admin/roles)
-│                     cada ruta pide su permiso: ->middleware('can:usuarios.ver')
-└── auth.php       → rutas de login / registro / recuperar contraseña
+├── web.php        → "/" → manda al panel + carga las otras dos
+├── admin.php      → rutas del panel. Cada una pide su permiso: ->middleware('can:ventas.crear')
+└── auth.php       → login / registro / recuperar contraseña
 
 database/
-├── migrations/    → estructura de las tablas: una migración create_* por tabla, con todas sus columnas
-└── seeders/DatabaseSeeder.php → admin@admin.com / password + 48 usuarios de ejemplo
+├── migrations/    → estructura de las tablas
+├── factories/     → datos inventados para las pruebas
+└── seeders/       → DatabaseSeeder (admin y usuarios) · CustomerSeeder · StoreSeeder (tienda de ejemplo)
 
-tests/Feature/
-├── Admin/         → pruebas del panel (usuarios, roles y permisos, ajustes)
-└── Auth/          → pruebas de login / registro
+tests/
+├── Unit/          → piezas sueltas, sin base de datos (nombre de variantes, catálogo de permisos)
+└── Feature/
+    ├── Store/     → ventas, caja, inventario, compras, catálogo, reportes
+    ├── Admin/     → usuarios, roles, clientes, ajustes
+    └── Auth/      → login y registro
 ```
 
 ### Frontend (React) — `resources/js/`
@@ -111,52 +117,40 @@ resources/js/
 ├── app.tsx                  → punto de entrada: arranca React. Casi nunca se toca.
 │
 ├── pages/                   → 📄 PANTALLAS. Una por cada Inertia::render(...)
-│   ├── admin/               → 🔒 PANEL
+│   ├── admin/
 │   │   ├── dashboard.tsx
-│   │   ├── users/index.tsx
-│   │   ├── roles/           (index = lista de roles · form = crear / editar con la tabla de permisos)
-│   │   └── settings/        (profile, password, appearance)
-│   ├── auth/                → login, register, forgot-password… (compartido)
-│   ├── public/              → 🌐 SITIO PÚBLICO (vacío, listo para cuando se implemente)
-│   └── error.tsx            → página de error 403 / 404 / 500 (compartida)
+│   │   ├── sales/           (pos = punto de venta · index = historial · show = detalle)
+│   │   ├── cash/            (index = mi caja · sessions = turnos · show = un turno · register = una caja)
+│   │   ├── inventory/       (index = stock · show = kardex)
+│   │   ├── purchases/       (index · create · show)
+│   │   ├── products/        (index · form = crear y editar · show)
+│   │   ├── resources/       (index = UNA pantalla para todos los catálogos simples)
+│   │   ├── reports/ · customers/ · users/ · roles/ · settings/
+│   ├── auth/                → login, register, forgot-password…
+│   └── error.tsx            → página de error 403 / 404 / 500
 │
 ├── components/              → 🧩 PIEZAS que se usan para armar las pantallas
 │   ├── ui/                  → piezas básicas: Button, Input, Dialog, Select... (shadcn/ui, no se modifican)
-│   ├── shared/              → piezas propias que usan admin Y público: logo, avisos, paginación,
-│   │                          campo de contraseña, mensaje de error de un campo, enlace
-│   ├── admin/               → 🔒 piezas SOLO del panel
-│   │   ├── layout/          → menú lateral, barra superior, buscador Ctrl+K, menú del usuario
-│   │   ├── common/          → título de página, barra de tablas (Mostrar N + buscador), insignias, avatar,
-│   │   │                      botones de acción de tablas,
-│   │   │                      color de cada rol en gráficos (role-colors.ts)
-│   │   ├── dashboard/       → indicadores, gráficos, últimos usuarios
-│   │   ├── users/           → tabla, buscador, modales de crear / editar / eliminar
-│   │   ├── roles/           → tabla de casillas de permisos, modal de eliminar rol
-│   │   └── settings/        → selector de tema
-│   └── public/              → 🌐 piezas SOLO del sitio público (vacío por ahora)
+│   ├── shared/              → logo, avisos, paginación, campo de contraseña, error de un campo
+│   └── admin/
+│       ├── layout/          → menú lateral, barra superior, buscador Ctrl+K, menú del usuario
+│       ├── common/          → título de página, tablas, filtros, confirmaciones, cantidades, fotos…
+│       └── <seccion>/       → piezas de una sola sección (sales, cash, products, inventory…)
 │
-├── layouts/                 → 🖼️ MARCOS que envuelven las páginas
-│   ├── admin/admin-layout.tsx    → menú lateral + barra superior (todas las páginas del panel)
-│   ├── admin/settings-layout.tsx → menú de "Ajustes" (Perfil, Contraseña, Apariencia)
-│   └── auth/auth-layout.tsx      → login / registro (pantalla dividida)
-│
-├── hooks/                   → 🪝 funciones reutilizables con lógica (modo oscuro, detectar móvil, iniciales)
-│   └── use-can.ts           → const can = useCan();  can('usuarios.crear') → true / false
-├── lib/                     → 🔧 utilidades sin diseño (compartidas)
-│   ├── utils.ts             → cn(): combina clases de Tailwind
-│   └── format.ts            → formatDate(), relativeTime(), greeting()
-└── types/                   → 🏷️ "formas" de los datos (qué campos tiene un User, etc.)
-    ├── index.ts             → tipos generales (User, Paginated, SharedData...)
-    └── admin/               → tipos del panel (dashboard, users, roles)
+├── layouts/                 → 🖼️ MARCOS que envuelven las páginas (panel, ajustes, login)
+├── hooks/                   → 🪝 lógica reutilizable (use-can = permisos · use-filters = filtros de tablas)
+├── lib/                     → 🔧 utilidades sin diseño (format.ts = fechas y dinero)
+└── types/                   → 🏷️ "formas" de los datos (admin/store.ts = productos, ventas, caja…)
 ```
 
 **¿Dónde pongo un archivo nuevo?** Pregúntate:
 
-1. ¿Es del panel o del sitio público? → carpeta `admin/` o `public/`.
-2. ¿Es una pantalla completa con URL propia? → `pages/admin/…` o `pages/public/…`
-3. ¿Es una pieza que solo usa una sección? → `components/admin/<seccion>/`
-4. ¿La usan el panel **y** el sitio público? → `components/shared/`
+1. ¿Es una pantalla completa con URL propia? → `pages/admin/…`
+2. ¿Es una pieza que solo usa una sección? → `components/admin/<seccion>/`
+3. ¿La usan varias secciones del panel? → `components/admin/common/`
+4. ¿La usan también las pantallas de login? → `components/shared/`
 5. ¿Es una función sin diseño (cálculos, formatos)? → `lib/`
+6. ¿Es una regla del negocio (stock, dinero)? → `app/Services/`, nunca en React
 
 **Regla para no repetir código:** antes de crear una pieza, busca si ya existe en `components/shared/`
 o `components/admin/common/`. Si vas a copiar y pegar algo, muévelo a una de esas carpetas y úsalo desde ahí.
@@ -223,18 +217,18 @@ Para repetir un elemento por cada dato:
 | Recargar con filtros | `router.get(route('admin.users.index'), { search: 'ana' })` |
 | Leer el usuario logueado | `const { auth } = usePage<SharedData>().props;` |
 
-`route('nombre')` usa los **nombres** de `routes/web.php` (`->name('dashboard')`), igual que en Laravel.
+`route('nombre')` usa los **nombres** de `routes/admin.php` (`->name('dashboard')`), igual que en Laravel.
 
 ---
 
-## 5. Receta: agregar una pantalla nueva (ejemplo "Reportes")
+## 5. Receta: agregar una pantalla nueva (ejemplo "Devoluciones")
 
 **Paso 0 — Permisos** en `config/roles.php` (sección `modules`), y luego `php artisan permissions:sync`:
 
 ```php
-'reportes' => [
-    'label' => 'Reportes',
-    'description' => 'Resúmenes y estadísticas.',
+'devoluciones' => [
+    'label' => 'Devoluciones',
+    'description' => 'Cambios y devoluciones de clientes.',
     'actions' => ['ver', 'crear'],
 ],
 ```
@@ -242,50 +236,50 @@ Para repetir un elemento por cada dato:
 **Paso 1 — Ruta** en `routes/admin.php`, dentro del grupo `auth`, pidiendo el permiso:
 
 ```php
-Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index')->middleware('can:reportes.ver');
+Route::get('devoluciones', [DevolucionController::class, 'index'])->name('devoluciones.index')->middleware('can:devoluciones.ver');
 ```
 
-**Paso 2 — Controlador**: `php artisan make:controller Admin/ReporteController`
+**Paso 2 — Controlador**: `php artisan make:controller Admin/DevolucionController`
 
 ```php
 public function index(): Response
 {
-    return Inertia::render('admin/reportes/index', [
-        'total' => User::count(),
+    return Inertia::render('admin/devoluciones/index', [
+        'total' => Sale::count(),
     ]);
 }
 ```
 
-**Paso 3 — Página** `resources/js/pages/admin/reportes/index.tsx`:
+**Paso 3 — Página** `resources/js/pages/admin/devoluciones/index.tsx`:
 
 ```tsx
 import { PageHeader } from '@/components/admin/common/page-header';
 import AdminLayout from '@/layouts/admin/admin-layout';
 import { Head } from '@inertiajs/react';
 
-export default function Reportes({ total }: { total: number }) {
+export default function Devoluciones({ total }: { total: number }) {
     return (
-        <AdminLayout breadcrumbs={[{ title: 'Reportes', href: '/reportes' }]}>
-            <Head title="Reportes" />
+        <AdminLayout breadcrumbs={[{ title: 'Devoluciones', href: '/devoluciones' }]}>
+            <Head title="Devoluciones" />
             <div className="flex w-full flex-1 flex-col gap-6 p-4 md:p-8">
-                <PageHeader title="Reportes" description="Resumen general del sistema" />
-                <div className="surface rounded-xl p-6">Total de usuarios: {total}</div>
+                <PageHeader title="Devoluciones" description="Cambios y devoluciones" />
+                <div className="surface rounded-xl p-6">Total de ventas: {total}</div>
             </div>
         </AdminLayout>
     );
 }
 ```
 
-Si la pantalla necesita piezas propias, créalas en `resources/js/components/admin/reportes/`.
+Si la pantalla necesita piezas propias, créalas en `resources/js/components/admin/devoluciones/`.
 
 **Paso 4 — Menú**: agrégala en `resources/js/components/admin/layout/admin-sidebar.tsx` (lista `mainNavItems`):
 
 ```tsx
 // permission: la opción solo aparece para quien lo tiene. Íconos: https://lucide.dev/icons
-{ title: 'Reportes', url: '/reportes', icon: BarChart3, permission: 'reportes.ver' },
+{ title: 'Devoluciones', url: '/devoluciones', icon: Undo2, permission: 'devoluciones.ver' },
 ```
 
-**Paso 5 — Rol**: entra a **Administración → Roles y permisos** y marca "Reportes" en los roles que lo deben ver.
+**Paso 5 — Rol**: entra a **Administración → Roles y permisos** y marca "Devoluciones" en los roles que lo deben ver.
 
 Listo. Si `npm run dev` está corriendo, el navegador se actualiza solo.
 
@@ -300,13 +294,14 @@ Listo. Si `npm run dev` está corriendo, el navegador se actualiza solo.
 |---|---|
 | `surface` | tarjeta / panel: fondo, borde fino y sombra suave (se adapta a claro y oscuro) |
 | `btn-brand` | botón principal azul de la marca |
-| `font-display` | tipografía Roboto apenas más apretada, para títulos |
+| `font-display` | tipografía Instrument Sans apenas más apretada, para títulos |
 | `num` | números alineados (tablas e indicadores) |
 | `nav-item` | efectos de las opciones del menú lateral |
 | `btn-icon` + `btn-icon-primary` / `-success` / `-warning` / `-danger` | botón de solo ícono con color; al pasar el mouse un fondo suave crece desde el centro (acciones de tablas) |
 
 - **Imagen de fondo del menú lateral**: `public/images/sidebar-bg.svg` (se cambia en `app.css`).
-- **Logo**: guarda tu imagen en `public/images/logo.png` (ver `components/shared/app-logo.tsx`).
+- **Logo y nombre**: `components/shared/app-logo.tsx` (`LOGO_SRC` y `APP_NAME`).
+- **Vista previa al compartir el enlace** (título, texto e imagen): `config/seo.php`.
 - `dark:` delante de una clase = solo en modo oscuro. Ej: `text-blue-700 dark:text-blue-300`.
 
 ---
@@ -334,7 +329,7 @@ Gate::inspect('delete', $user)->message(); // el motivo si no puede
 ```
 
 ### REGLA DEL SISTEMA: nada se borra → eliminación lógica + quién registró / quién eliminó
-En Farma360 **ningún dato se borra de la base de datos**. "Eliminar" solo marca el registro con `deleted_at`.
+En VentaSport **ningún dato se borra de la base de datos**. "Eliminar" solo marca el registro con `deleted_at`.
 Además, **toda tabla** tiene estas columnas, que se llenan solas:
 
 | Columna | Qué guarda |
@@ -415,10 +410,19 @@ Ana                   Supervisor            usuarios.ver
 
 Cada permiso es **módulo.acción**. El catálogo dice qué módulos existen y qué acciones tiene cada uno:
 
-| Módulo | Ver | Crear | Editar | Eliminar |
-|---|:-:|:-:|:-:|:-:|
-| `usuarios` | ✔ | ✔ | ✔ (incluye activar/desactivar) | ✔ |
-| `roles` | ✔ | ✔ | ✔ | ✔ |
+| Módulo | Acciones | Detalle |
+|---|---|---|
+| `usuarios` | ver, crear, editar, eliminar | editar incluye activar y desactivar |
+| `roles` | ver, crear, editar, eliminar | |
+| `clientes` | ver, crear, editar, eliminar | |
+| `sucursales` | ver, crear, editar, eliminar | |
+| `productos` | ver, crear, editar, eliminar | incluye categorías, marcas, tallas y colores |
+| `proveedores` | ver, crear, editar, eliminar | |
+| `compras` | ver, crear, anular | |
+| `inventario` | ver, ajustar | |
+| `ventas` | ver, crear, anular, descontar, aprobar | aprobar = vender con descuento por debajo del costo |
+| `caja` | ver, operar, aprobar, editar | operar = abrir y cerrar · aprobar = revisar diferencias · editar = registrar cajas |
+| `reportes` | ver | |
 
 El **Dashboard** y **Mis ajustes** no piden permiso: los ve cualquiera que inicie sesión.
 
@@ -434,11 +438,14 @@ php artisan permissions:sync   # crea los permisos nuevos y elimina (lógicament
 |---|---|
 | **Super Admin** | TODO, siempre. No se puede editar ni eliminar. Solo otro Super Admin puede tocar su cuenta o dar este rol. |
 | **Administrador** | Todos los permisos (pero se pueden quitar desde la pantalla de Roles). |
+| **Encargado** | Lleva la tienda: productos, compras, inventario, ventas con descuento y anulación, aprobar cajas y reportes. |
+| **Cajero** | Vende, opera su caja, ve productos y registra clientes. |
+| **Almacenero** | Registra compras, ajusta inventario y ve productos y proveedores. |
 | **Supervisor** | Ver usuarios. |
 | **Operador** | Solo dashboard y sus ajustes. Es el rol de quien se registra solo (`default_role`). |
 
 Se crean una sola vez (`permissions:sync`). Después se cambian desde **Administración → Roles y permisos**:
-crear roles nuevos (ej: "Cajero"), marcar sus permisos en la tabla de casillas, y eliminar los que no tengan usuarios.
+crear roles nuevos (ej: "Vendedor"), marcar sus permisos en la tabla de casillas, y eliminar los que no tengan usuarios.
 
 ### Dónde se revisan los permisos
 
@@ -476,7 +483,88 @@ User::factory()->withRole('Supervisor')->create();   // en pruebas
 
 ---
 
-## 9. Cómo leer los comentarios del código
+## 9. Cómo funciona el negocio
+
+Las reglas viven en `app/Services/`. Los controladores solo validan y llaman; React solo muestra.
+Cada operación corre en una **transacción**: o se guarda completa, o no se guarda nada.
+Cuando algo no se puede, el servicio lanza una `BusinessException` y el usuario lee el motivo.
+
+### Las tablas
+
+```
+PRODUCTO (Camiseta titular)            SUCURSAL ──► CAJA ──► TURNO DE CAJA ──► MOVIMIENTOS
+   └─► VARIANTE (M / Rojo)                 │                      │            (ingreso / egreso)
+         precio, SKU, código               │                      └─► VENTA ──► ÍTEMS (variante, cantidad, precio, costo)
+           └─► STOCK (uno por sucursal) ◄──┘                             └────► PAGOS (efectivo / qr)
+                 └─► KARDEX (cada entrada y salida)
+PROVEEDOR ──► COMPRA ──► ÍTEMS (variante, cantidad, costo)
+```
+
+- Un **uniforme** tiene una variante por cada talla y color. Un **accesorio** (balón, canilleras) tiene una sola.
+- El precio, el SKU y el código de barras son **de la variante**. Si no escribes el SKU, se genera solo.
+- El stock es de **variante + sucursal**. No existe "el stock del producto": es la suma de sus variantes.
+
+### Inventario (`InventoryService`)
+
+Es el **único** lugar que cambia el stock. Cada cambio deja una fila en el kardex (`stock_movements`) con cantidad, costo,
+saldo, motivo y quién lo hizo. Nunca edites `stocks` a mano.
+
+| Operación | Stock | Costo promedio |
+|---|---|---|
+| Compra | sube | se promedia con lo que ya había |
+| Venta | baja | no cambia |
+| Anular venta | sube | vuelve con el costo con el que salió |
+| Anular compra | baja | sale también su costo |
+| Ajuste | sube o baja | no cambia, salvo que una entrada traiga su propio costo |
+| Traspaso | baja en una sucursal, sube en la otra | viaja con las unidades |
+
+Costo promedio, por ejemplo: hay 10 a Bs 50 y entran 10 a Bs 70 → 20 a Bs 60.
+El stock nunca queda negativo: si no alcanza, la operación se rechaza.
+
+### Punto de venta (`SaleService`)
+
+1. El cajero necesita **su caja abierta**. El stock sale de la sucursal de esa caja.
+2. Busca por nombre, equipo, color, SKU o código de barras. `3*balón` agrega 3 unidades. Al leer un código
+   de barras entra directo la variante exacta; al elegir un uniforme se abre la ventana de tallas y colores.
+3. **F2** vuelve al buscador y **F4** va al cobro. El carrito sobrevive a recargar la página.
+4. Se cobra en **efectivo** (calcula el cambio), **QR** (con N° de operación opcional) o **mixto**: al escribir el efectivo,
+   el QR se completa solo con lo que falta, y al revés. En mixto las dos partes suman justo el total, sin cambio.
+   Si después cambia el carrito o el descuento, el efectivo se queda y el QR se ajusta.
+5. Al guardar se descuenta el stock y sale el ticket.
+
+Reglas que se revisan en el servidor, aunque alguien manipule el navegador:
+
+- El precio sale **siempre del catálogo**.
+- El QR no puede superar el total: el cambio solo se da en efectivo.
+- El descuento pide permiso (`ventas.descontar`), motivo y no pasa del tope (`discount_limit`).
+  Si deja la venta por debajo del costo, hace falta `ventas.aprobar`.
+- Una venta se anula solo mientras **su turno de caja siga abierto** y quede efectivo para devolver.
+
+### Caja (`CashService`)
+
+```
+abrir con un monto ──► vender / ingresos / egresos ──► cerrar con un monto ──► cerrado
+                                                              │
+                                       diferencia > límite ───┴──► pendiente ──► otra persona aprueba ──► cerrado
+```
+
+- **Sin conteo de billetes**: se escribe un solo monto general al abrir y otro al cerrar.
+- Efectivo esperado = apertura + ventas en efectivo + ingresos − egresos. **El QR va aparte**: no está en el cajón.
+- Una caja tiene un solo turno abierto, y cada cajero también.
+- Si la diferencia pasa de `cash_difference_limit`, hay que explicarla y **otra persona** con `caja.aprobar` la revisa.
+
+### Compras (`PurchaseService`)
+
+Una compra registrada entra al stock en el momento. Se puede anular solo si la sucursal todavía tiene esas unidades.
+
+### Sucursales
+
+Un usuario **con** sucursal asignada solo ve y opera en ella. Un usuario **sin** sucursal ve todas.
+Se asigna en **Administración → Usuarios**.
+
+---
+
+## 10. Cómo leer los comentarios del código
 
 Todos los archivos propios del proyecto están comentados en español con el mismo formato:
 
@@ -508,7 +596,28 @@ Cada método de controlador dice su **ruta** (ej: `GET /admin/users`) y qué pá
 
 ---
 
-## 10. Comandos del día a día
+## 11. Pruebas
+
+Las pruebas usan una base SQLite **en memoria**: no tocan tus datos.
+
+| Carpeta | Qué cuida |
+|---|---|
+| `tests/Unit` | nombre y clave de las variantes, catálogo de permisos |
+| `tests/Feature/Store` | ventas, caja, inventario, compras, productos, buscador, reportes |
+| `tests/Feature/Admin` | usuarios, roles, clientes, ajustes |
+| `tests/Feature/SoftDeleteRuleTest.php` | que ninguna tabla o modelo rompa la regla de eliminación lógica |
+
+```bash
+php artisan test                                  # todas
+php artisan test tests/Feature/Store/SaleTest.php # un archivo
+php artisan test --filter=mixed_sale              # una prueba por su nombre
+```
+
+`tests/Feature/Store/StoreHelpers.php` tiene atajos para armar una tienda en una prueba (sucursal, caja abierta, producto con stock).
+
+---
+
+## 12. Comandos del día a día
 
 ```bash
 composer dev               # levanta TODO (Laravel + Vite + logs) → http://127.0.0.1:8000
@@ -516,10 +625,10 @@ composer dev               # levanta TODO (Laravel + Vite + logs) → http://127
                            #    php artisan serve --port=8077   y en otra terminal   npm run dev
 npm run build              # compila el frontend para producción
 php artisan test           # corre las pruebas
-php artisan migrate --seed # crea tablas + roles + admin@admin.com / password (Super Admin)
+php artisan migrate --seed # crea tablas + roles + tienda de ejemplo (usuarios en el README)
 php artisan permissions:sync # después de cambiar config/roles.php (módulos y acciones)
 npx tsc --noEmit           # revisa errores de TypeScript
 npm run format             # ordena el formato del código (Prettier)
 ```
 
-> ⚠️ Antes de subir a producción cambia la contraseña de `admin@admin.com`.
+> ⚠️ Antes de subir a producción lee el aviso de "Usuarios de ejemplo" del [README](README.md).

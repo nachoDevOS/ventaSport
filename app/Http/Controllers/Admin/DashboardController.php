@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Role;
-use App\Models\User;
-use Illuminate\Support\Carbon;
+use App\Models\Branch;
+use App\Services\DashboardMetrics;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,54 +16,29 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
-     * GET /dashboard — Calcula las métricas de usuarios y abre la página del dashboard.
+     * GET /dashboard?days=30&branch=1 — Abre el dashboard con los bloques que el usuario puede ver.
+     * Todos entran aquí, así que cada bloque revisa su permiso: un cajero no debe ver ganancias ni datos de otras cuentas.
      * Cada clave del array de Inertia::render() llega como "prop" a resources/js/pages/admin/dashboard.tsx
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request, DashboardMetrics $metrics): Response
     {
-        // 1. Usuarios nuevos este mes vs. el mes anterior (para calcular el % de crecimiento)
-        $startOfMonth = now()->startOfMonth();
-        $startOfLastMonth = now()->subMonthNoOverflow()->startOfMonth();
+        $user = $request->user();
+        $allowed = $user->allowedBranchIds();
+        $days = in_array($request->integer('days'), DashboardMetrics::PERIODS, true) ? $request->integer('days') : 30;
+        $branchId = $request->integer('branch') ?: null;
+        abort_if($branchId && ! in_array($branchId, $allowed), 403);
+        $branches = $branchId ? [$branchId] : $allowed;
+        $canSeeSales = $user->can('reportes.ver');
 
-        $newThisMonth = User::where('created_at', '>=', $startOfMonth)->count();
-        $newLastMonth = User::whereBetween('created_at', [$startOfLastMonth, $startOfMonth])->count();
-
-        // 2. Fechas de registro de los últimos 12 meses, agrupadas por "año-mes" (ej: "2026-10" => 6).
-        // Se cuenta en PHP (countBy) para que funcione igual en SQLite, MySQL o PostgreSQL.
-        $registrations = User::where('created_at', '>=', now()->subMonths(11)->startOfMonth())
-            ->pluck('created_at')
-            ->countBy(fn (Carbon $date) => $date->format('Y-m'));
-
-        // Armamos los 12 meses aunque alguno tenga 0 registros, así el gráfico no tiene huecos.
-        $monthly = collect(range(11, 0))->map(function (int $ago) use ($registrations) {
-            $month = now()->subMonthsNoOverflow($ago);
-
-            return [
-                'month' => ucfirst($month->locale('es')->translatedFormat('M')),
-                'total' => $registrations->get($month->format('Y-m'), 0),
-            ];
-        })->values();
-
-        // 3. Enviamos todo a React. 'admin/dashboard' = resources/js/pages/admin/dashboard.tsx
         return Inertia::render('admin/dashboard', [
-            'stats' => [
-                'total' => User::count(),
-                'active' => User::where('is_active', true)->count(),
-                'verified' => User::whereNotNull('email_verified_at')->count(),
-                'newThisMonth' => $newThisMonth,
-                // null = no hay datos del mes anterior para comparar
-                'growth' => $newLastMonth > 0
-                    ? round((($newThisMonth - $newLastMonth) / $newLastMonth) * 100, 1)
-                    : null,
-                'onlineToday' => User::where('last_login_at', '>=', now()->startOfDay())->count(),
-            ],
-            'monthly' => $monthly,
-            // Cuántas cuentas hay de cada rol (gráfico de anillo), de mayor a menor
-            'roles' => Role::withCount('users')->orderByDesc('users_count')->get()
-                ->map(fn (Role $role) => ['role' => $role->name, 'total' => $role->users_count]),
-            // Solo pedimos las columnas necesarias: nunca enviar datos sensibles (como la contraseña) al navegador.
-            // with('roles') trae el rol de cada uno en una sola consulta.
-            'recentUsers' => User::with('roles')->latest()->take(6)->get(['id', 'name', 'email', 'is_active', 'created_at']),
+            'filters' => ['days' => $days, 'branch' => $branchId],
+            'periods' => DashboardMetrics::PERIODS,
+            'branches' => Branch::whereIn('id', $allowed)->orderBy('name')->get(['id', 'name']),
+            // En funciones: la actualización en vivo pide solo sales, mySales e inventory, y así no recalcula el resto
+            'sales' => fn () => $canSeeSales ? $metrics->sales($branches, $days) : null,
+            'mySales' => fn () => ! $canSeeSales && $user->can('ventas.crear') ? $metrics->salesOfSeller($user, $branches) : null,
+            'inventory' => fn () => $user->can('inventario.ver') ? $metrics->inventory($branches) : null,
+            'users' => fn () => $user->can('usuarios.ver') ? $metrics->users() : null,
         ]);
     }
 }

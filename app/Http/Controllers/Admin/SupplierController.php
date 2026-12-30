@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\Supplier;
 use Illuminate\Database\Eloquent\Model;
 
-/** Proveedores: distribuidoras y laboratorios a los que se compra. */
+/** Proveedores: fábricas, talleres y distribuidoras a los que se compra. */
 class SupplierController extends ResourceController
 {
     protected function model(): string
@@ -18,7 +18,7 @@ class SupplierController extends ResourceController
         return [
             'title' => 'Proveedores',
             'singular' => 'Proveedor',
-            'description' => 'Distribuidoras y laboratorios a los que se compra mercadería.',
+            'description' => 'Fábricas, talleres y distribuidoras a los que se compra mercadería.',
             'route' => 'admin.suppliers',
             'permission' => 'proveedores',
         ];
